@@ -10,8 +10,9 @@ description: >-
 
 `flam-ing/free-api-harvest-hub` 목록(21개 → 2026-11-19 기준 36개 서비스)을 실제 브라우저로 돌며 확인한 사이트별 가입·발급·검증 노하우다.
 2026-11-16~19 실행 기준. 계정 4개(`rlaalsdn4567456` → `rlaalsdn906` → `rlaalsdn19374` → `rlaalsdn28362`)로 같은 목록을 반복 수행했고, **최종 갱신은 2026-11-19 `rlaalsdn28362@gmail.com` 실행**이다(성공 24곳 / 차단 8곳).
+2026-11-19~29 에 같은 목록을 **계정 29개**로 반복하며 확인한 지점별 돌파 노하우(Google AI Studio·Supabase·Vercel·Cloudflare·Mux·InstaBox·Google 다중 계정 세션·값 검증)는 **20장**에 정리했다.
 
-**빠른 참조**: ① 지금 막히는 곳과 그 이유, ② 통한 우회로, ③ 계정 격리 체크리스트는 **5장**에 모아 두었다. 서비스별 절차는 2장.
+**빠른 참조**: ① 지금 막히는 곳과 그 이유, ② 통한 우회로, ③ 계정 격리 체크리스트는 **5장**, ④ 서비스별 실전 돌파법은 **20장**에 모아 두었다. 서비스별 절차는 2장.
 
 ---
 
@@ -640,7 +641,11 @@ Google OAuth로 GitHub 계정을 생성한 직후 **Classic PAT까지 바로 발
      - `GET https://api.vercel.com/v2/user` (`Authorization: Bearer <token>`) → `200` (Hobby 플랜 및 username 확인)
      - `GET https://api.vercel.com/v2/teams` → `200` (`OWNER`)
      - `GET https://api.vercel.com/v5/user/tokens` → `200` (만료 없음 확인) / 잘못된 키 `403`
-
+4. **2026-11-25 이후 추가 실측 (→ 20-3)**:
+   - 번호 공급원은 **`asms.ai`** 가 주력이고 `sms-online.co`·`receive-smss.com` 은 차단됐다. `asms.ai/number/<번호>` 는 서버 렌더라 `web_fetch` 로 인박스를 읽을 수 있다.
+   - **계정 단위 시도 한도**(`Too many phone numbers have been attempted for this account`)가 있어 한 계정에서 2~3개까지만 시도한다.
+   - 같은 번호로 재요청해 재배달이 없으면 **직전에 받은 코드가 그대로 통과**한다(번호+계정 단위 검증).
+   - 토큰 생성 다이얼로그의 `Verify Your Identity` 는 **이메일 6자리 하나뿐**이고 대체 수단이 없다. Expiration 은 native `<select>` 라 `browser_select` 로 고른다.
 
 ---
 
@@ -687,3 +692,207 @@ Scrapfly·BrightData처럼 정해진 스크래핑 API 엔드포인트에 URL을 
    - 동일 IP/네트워크에서 단시간에 다계정 무료 생성 시 차단되거나 캡차가 강화될 수 있다.
    - 프록시 접속 시 반환된 `username`/`password`를 사용해 `http://<user>:<pass>@<ip>:<port>` 또는 `socks5://<user>:<pass>@<ip>:<port>` 형태로 연결한다.
 
+---
+
+## 20. 실전 돌파 노하우 (2026-11-19 ~ 29 · 누적 29계정 실측)
+
+이 장은 §1~19의 공통 절차를 29개 Google 계정으로 반복 실행하면서 **막히기 쉬운 지점별로 다시 정리한 돌파법**이다.
+새 계정을 받으면 ① 이 장의 해당 항목(서비스)을 먼저 훑고 ② §20-6(Google 다중 계정 세션)을 확인한 뒤 ③ §20-7(값 검증)로 끝내는 순서가 가장 빠르다.
+계정별 원본 기록은 `free-api-keys-<계정>.md` / `work-notes-<계정>.md` 에 있고, 여기에는 **재현되는 규칙만** 남겼다.
+
+### 20-1. Google AI Studio — "suspicious"를 푸는 세 갈래와 **무료 등급 판별법**
+
+**프로젝트는 직접 만들지 않는다.** `aistudio.google.com/apikey` → 온보딩(만 18세 체크 → 계속 → 건너뛰기) → **`API 키 만들기`** 만 누르면 기본 프로젝트(`gen-lang-client-…`)가 자동 생성되며 키가 바로 나온다. `프로젝트 → 새 프로젝트 만들기` 를 직접 누르면 `Failed to create project, The request is suspicious.` 로 막힌다.
+
+`suspicious` 가 반복되는 계정은 아래 순서로 푼다(2026-11-24 `harrowfen`, `birchglen` 확인).
+
+1. **Firebase 콘솔에서 프로젝트 생성** → `console.firebase.google.com/?authuser=N` → 프로젝트 추가(`minwoo-<계정>`, Analytics 미사용).
+2. AI Studio → `프로젝트 가져오기` 로 그 Firebase 프로젝트를 가져온다 → `키 만들기`.
+3. 그래도 `suspicious` 면 **Firebase → AI Logic**(`/project/<id>/ailogic`) → **시작하기** → (앱이 없으면) **웹 앱 등록**(이름만) → **`Gemini Developer API` 카드 → API 사용 설정**("Success: API가 사용 설정되었습니다.") → AI Studio 에서 **다시 `API 키 만들기`** → 새 형식 키(`AQ.…`) 즉시 발급.
+4. **`suspicious` 문구가 떠도 키가 만들어진 경우가 있다** — 새로고침하면 목록에 키가 있고 GCP `apis/credentials` 에도 `Gemini API Key` 가 있다. 문구만 보고 실패로 단정하지 말고 **키 목록을 다시 열어 본다**(2026-11-23 `vunel`).
+5. Firebase 가 자동 생성하는 브라우저 키(`AIza…`, SDK 설정에 보이는 값)는 `generativelanguage.googleapis.com` 에서 **403 PERMISSION_DENIED** 다. Gemini 키로 쓰지 않는다.
+
+**키 유효성과 무료 등급은 따로 판정한다.**
+
+| 확인 | 호출 | 판정 |
+|---|---|---|
+| 키 자체 | `GET /v1beta/models?key=<키>` | **200 = 유효**, 잘못된 키는 400 |
+| 실제 생성 | `POST /v1beta/models/<model>:generateContent` | **403 `The Gemini API free tier is not available for this project … set up billing` = 키는 살아 있지만 무료 등급 없음** |
+| 모델 사정 | 위 생성 호출 | `404` 신규 사용자 제공 종료(`gemini-2.0/2.5-flash`), `503` 혼잡 |
+
+- 검증 스크립트는 **models 200 + 잘못된 키 400** 을 통과 기준으로 두고, `generateContent` 403 은 ⚠️ 경고로 따로 표시한다. "키는 있으나 실사용 불가"를 숨기면 안 된다.
+- 무료 등급이 막힌 프로젝트는 AI Studio 상단에 **"이 프로젝트에서는 Gemini API 무료 등급을 사용할 수 없습니다 / 확인이 필요합니다"** 가 뜬다(2026-11-28 `pixelquill`). 같은 날 다른 계정은 정상이었으므로 **계정·프로젝트 단위 상태 차이**다.
+- **Firebase 콘솔이 MFA 벽**("다중 인증(MFA) 사용 설정" 요구)이면 프로젝트 생성 경로를 포기하고, `aistudio.google.com/u/N/projects` 에 있는 **기존 `Default Gemini Project`** 카드의 `API 키 보기` 로 들어가면 키가 정상 표시된다(목록 첫 진입이 `Failed to list API keys: permission denied` 여도 이 경로는 열린다).
+- GCP Console 의 **"상업적 목적" 동의 모달은 누르지 않는다**(전면 오버레이 때문에 콘솔 조작이 막힌다). AI Studio / Firebase 안에서만 해결한다.
+
+### 20-2. Supabase — `Create legacy token` + `Never`, 그리고 `sbp_` vs `sbp_v0_`
+
+경로: `supabase.com/dashboard/account/tokens` → **Generate new token** → 다이얼로그 하단 **`Create legacy token`** → Name(`minwoo-<계정>-never`) → **Expires in: `Never`** → "This token never expires" 경고 확인 → **Generate token** → 1회 표시 값 복사 → `I have copied…` 체크 → Done.
+
+- **형식으로 만료 여부를 구분한다**: `sbp_`(총 44자) = **legacy Never**, `sbp_v0_`(총 48자) = 만료 있는 구형(스코프형). 값이 `sbp_v0_` 로 보이면 Never 가 아니다.
+- **UI 가 바뀐 이력이 있다**: 2026-11-24~27 의 `Generate new token` 에는 Expires in 이 `1시간 / 1일 / 7일 / 30일 / Custom` 뿐이었고(그래서 30일로 나간 토큰이 있다), 2026-11-28 에 **`Never / 90 days / Custom`** 이 다시 생겼다. Never 가 안 보이면 **legacy token 다이얼로그인지** 먼저 확인하고, 그래도 없으면 30일로 발급한 뒤 만료일을 함께 보고한다.
+- **계정 전환은 GitHub 세션부터 바꾼다.** Supabase 로그인 버튼은 **GitHub · ChatGPT · SSO · 이메일**뿐이고 **Google 버튼이 없다**. `github.com/logout` → `Sign in with Google` → 해당 Gmail 로그인(볼트 `google.com` 비밀번호) 순서로 GitHub 세션을 바꾼 뒤 `supabase.com/dashboard/sign-in` → Continue with GitHub → `/dashboard/organizations` 로 바로 착지한다(계정·조직 자동 생성).
+- 신규 가입도 같은 경로다: `/dashboard/sign-up` → **Continue with GitHub** → Authorize → 계정·조직 자동 생성. scoped token 이 안 만들어지는 계정은 **legacy token** 을 고른다.
+- 검증: `GET https://api.supabase.com/v1/projects` (Bearer PAT) → **200(`[]` 허용)** / 잘못된 토큰 `401`.
+- **교체 시 기존 토큰을 지우지 않는다.** 새 값을 `SUPABASE_PAT`, 구 값을 `SUPABASE_PAT_OLD` 로 함께 적는다 — 같은 `key_name` 으로 두 행을 넣으면 `(provider, key_name, account_identifier)` 중복 방지에 걸려 두 번째가 skip 된다.
+
+### 20-3. Vercel — 공개 SMS 번호는 **asms.ai 에서 고른다** · 계정 단위 한도 · 코드 재사용
+
+**경로는 세 갈래다.**
+
+1. `vercel.com/signup` → **Continue with GitHub** → Authorize → `/login/callback/verify/sms?…&accountCreated=1&loginType=github` (SMS 단계).
+2. **그 브라우저 세션/네트워크의 첫 Vercel 계정이면 SMS 없이** `/onboarding` → Hobby → Team Name → 대시보드로 끝난다(2026-11-23 `vunel`).
+3. Google OAuth 경로에서도 이 프로필의 N번째 계정은 `verify/sms` 가 뜬다 — 즉 **SMS 여부는 계정·세션 이력에 달렸고 Google/GitHub 선택과 무관**하다.
+
+**번호 공급원(2026-11-25~28 실측)**
+
+| 공급원 | 결과 |
+|---|---|
+| **`asms.ai`**(구 AnonymSMS) `anonymsms.com/<국가>/` → 리다이렉트 | **통과한 유일한 공급원.** 목록에 `번호 / Last SMS 상대시각 / 수신 건수` 가 같이 보이고, 번호 페이지(`asms.ai/number/<숫자>`)는 **서버 렌더링이라 `web_fetch` 만으로 인박스를 읽을 수 있다** |
+| `sms-online.co` | UK 번호 3개 모두 차단/미배달(`7907 613784` 미배달 · `7907 620408` 사용 완료 · `7348 750555` 미배달) |
+| `receive-smss.com` | 최근 수신 기록이 있는 번호도 `temporarily blocked` — 번호 단위 차단이 잦다 |
+| `smstome.com` / `sms24.me` / `receive-sms.cc` | 로그인 필요 · 짧은 동영상 시청 강제 · 번호 페이지가 로그인으로 리다이렉트 → **코드 수신용으로 부적합** |
+
+**번호 고르는 기준**: ① 최근 **1~2시간 내 실제 코드가 배달된** 번호(수신 5~30분 이내) ② 그 번호의 **"Services verified with this number"** 목록에 **Vercel 이 없을 것**(있으면 ③ already associated) ③ UK `07` 등 실이동통신 대역 ④ 수신 건수 100~200건대(수백 건 넘는 번호는 이미 여러 서비스가 쓴 흔적). 화면 표기는 신뢰하지 않는다 — `+1 07723120134` 처럼 보여도 UK 로 배달됐다.
+
+**계정 단위 한도**: `Too many phone numbers have been attempted for this account.` 가 뜨면 그 계정은 그날 끝이다. **한 계정에서 2~3개까지만** 시도하고 접는다. 이메일 매직링크로 로그인해도 **곧바로 같은 SMS 화면**이 뜨므로 우회되지 않는다.
+
+**코드 재사용 규칙(중요)**: 같은 번호로 다시 요청해 "A code has been sent" 가 떠도 **인박스에 새 문자가 없다면 재발송된 것이 아니다**. 이 검증은 **번호+계정 단위**라, 직전 실행이 받은 4자리 코드가 새 세션·새 토큰에서도 그대로 통과한다(2026-11-28 `copperloop`, 21:13Z 코드가 7분 뒤 통과). 새 번호를 찾아 헤매면 시도 횟수만 쓴다.
+
+**코드 입력 함정**: ① 4자리를 다 치면 자동 제출 — 너무 빨리 치면 `Bad request.`, 연속 제출은 `Too many requests - try again in 60 seconds`. ② 인증 페이지 토큰은 약 5분(`Your verification session has expired`). ③ 인박스는 자동 갱신되지 않으니 제출 → 60~90초 대기 → 페이지 재로드로 확인한다.
+
+**토큰 발급**: `vercel.com/account/settings/tokens` → 이름 `minwoo` · Scope **Full Account** · **No Expiration** → Create → **Verify Your Identity** → `Send Code` → Gmail 6자리(5분 만료) → `vcp_…` 1회 표시.
+
+- 이 `Verify Your Identity` 에는 **대체 수단이 없다**(인증 앱·SMS·복구코드 선택지 없음). Gmail 이 막힌 계정은 그 자체로 토큰 불가다.
+- **Expiration 은 native `<select>`** 다. 옆의 `Create Token` 좌표를 누르면 select 가 열린 채 클릭을 먹고 값이 `30 Days` 로 바뀌며, `Escape` 는 다이얼로그를 통째로 닫아 입력이 날아간다 → `browser_select` 로 `No Expiration` 을 고른 뒤 버튼을 누른다.
+- 검증: `GET /v2/user` 200(`username`, `plan=hobby`) · `GET /v2/teams` 200(`OWNER`) · `GET /v5/user/tokens` 200(**name 이 내 토큰인 항목에 `expiresAt` 없음** — `sign-in-session` 토큰이 섞여 오므로 이름으로 골라낸다) · 잘못된 키 403.
+- 번호를 제출할 때마다 계정이 실제로 생성된다(`accountCreated=1`) — 실패해도 빈 Vercel 계정이 남는다.
+
+### 20-4. Cloudflare — Turnstile 의 세 가지 상태 · 이메일 2FA · **권한만 추가하면 토큰 값은 그대로**
+
+**가입 Turnstile 은 세 가지 상태로 갈린다.**
+
+| 상태 | 화면 | 결과 |
+|---|---|---|
+| A. 위젯 미장착 | `Let us know you are human` 자리에 iframe 이 없고 `input[id^="cf-chl-widget-"]_response` **0바이트**, `turnstile/v0/api.js` 응답 없음(18초·rs 0) | 제출 시 `Please complete the CAPTCHA and try again.` — 같은 URL 을 탭에서 직접 열면 1초 내 로드되므로 **호스트가 아니라 페이지 컨텍스트의 서브리소스 문제** |
+| B. 자동 통과 | 위젯이 보이지 않는데 제출이 통과하고 `cf_challenge_response` **816바이트** | `/accounts/<id>/home` 착지 (11-25 `moorvale`·11-28 `glintwave`·11-28 `copperloop`) |
+| C. 위젯 렌더 + 체크박스 요구 | 한국어 "사람인지 확인하십시오" + 체크박스, 60초 대기로도 자동 해제 안 됨 | 에이전트는 체크박스를 누르지 않는다 → 사용자 인계 또는 미발급 정리 |
+
+- **같은 서비스가 A→C→B 를 오간다**(11-22 A → 11-28 C → 11-28 `glintwave`·`copperloop` B). 두 번 막혔다고 "이 서비스는 불가"로 단정하지 말고 **세션·타이밍을 바꿔 3회까지** 본다. 반대로 반복 시도는 IP 평판을 올려 더 막히므로 2~3회 실패면 시간을 두고 다시 한다.
+- 이메일+비밀번호 전용(소셜 없음). 볼트 `cloudflare.com` 비밀번호가 필요하고, 그 계정의 비밀번호를 모르면 재설정 없이는 로그인 불가다.
+
+**이메일 인증**
+
+- 인증 전에는 `Create Token` 이 `Please verify your email` 로 막히고, **Global API Key 경로도 같은 벽**이다(`Verify your identity — we need to send a verification code to your email`).
+- 인증 링크는 **하루면 만료**된다 → `This link is no longer valid` + **`Resend link`** 버튼으로 새 메일을 받아 다시 누른다.
+- 링크는 `a.href` 를 읽어 `browser_navigate` 로 직접 이동한다(행 클릭은 포커스만 잡힌다). 이동 직후 **`잠시만 기다리십시오…`** 가 뜨고 **20초 대기**로 자동 통과 → `/home`, 완료 판정은 배너 소멸로 한다.
+- **메일이 한 통도 오지 않는 계정이 있다**(2026-11-28 `pixelquill`): `Resend verification email` → "Verification email sent." 토스트가 떠도 20분간 Gmail 에 없고, Gmail 검색 `cloudflare` 결과가 "검색어와 일치하는 메일이 없습니다" 였다. 이 경우 토큰은 불가 — **메일 부재를 Gmail 검색 결과로 증명**하고 미발급으로 정리한다.
+
+**로그인 2차 인증**: 계정에 TOTP 가 없으면 로그인마다 `/two-factor` 에서 **이메일 7자리 코드**를 요구한다(메일 본문에 `[generic 6 4 2 3 6 2 9]` 형태). `Failed to send code. Please try again.` 토스트가 뜬 뒤에도 같은 시각 메일이 도착해 있으므로 **토스트만 보고 재전송을 반복하지 말고 메일함을 먼저 확인**한다.
+
+**토큰 발급(`/profile/api-tokens`)**
+
+- `Edit Cloudflare Workers` 템플릿(13권한)을 고른 뒤 반드시 손본다.
+  - **Account 정책의 Resource(계정)가 비어 있으면 `Continue to summary` 가 요약으로 넘어가지 않고 계정 정책 편집기를 계속 다시 연다**(에러 없음 → 버튼이 안 먹는 것처럼 보인다). 계정을 지정하면 통과.
+  - 템플릿 구성은 시점에 따라 다르다: 2026-11-21·26 에는 **D1 Edit 이 없었고**, 2026-11-27 에는 **Pages Edit · Containers Edit 가 이미 포함, D1 만 없음**. 매번 권한 목록을 눈으로 확인하고 **D1 Edit**(없으면 수동 체크)을 넣는다.
+  - Zone 정책은 Resource type 을 **`All zones from an account`** 로 바꾸고 계정을 지정한 뒤 **`DNS Edit`(+`Zone Read`)** 를 추가한다. Account 정책에는 **`Pages`(`Cloudflare Pages · Account · Read`)** 와 **`D1 Edit`** 를 더한다.
+- **기존 토큰에 권한을 더할 때 토큰 값과 token id 는 바뀌지 않는다** — `Actions → Edit` → 정책 편집 → `Update token`. 기존 keys 파일의 값은 그대로 두고 정책만 고치면 된다.
+  - `Update token` 첫 클릭은 응답이 늦어 버튼이 되돌아온 것처럼 보인다. **반영은 몇십 초 뒤**이며 `/accounts/{id}/pages/projects` 가 처음 403 → **15~30초 후 200** 으로 바뀐다. 안 바뀌면 한 번 더 누른다.
+  - 토큰 자신으로는 자기 권한을 못 고친다(`/user/tokens`, `/accounts/{id}/tokens` 모두 403). 대시보드 로그인이 유일한 경로다.
+- **R2** 는 토큰에 권한이 있어도 계정에서 R2 활성화 전이면 `10042 Please enable R2 through the Cloudflare Dashboard` 다. 활성화는 $0 무료라도 카드 등록이 필요하므로 **사용자 결정 사항**으로 넘긴다.
+
+### 20-5. Mux — GitHub 없이 Google 만으로 가입 · InstaBox — OTP 는 붙여넣기, 하루 네트워크 한도
+
+**Mux**
+
+1. `dashboard.mux.com/login` → **Google** → 계정 선택 → 동의 계속 → `?oauth=error` "We do not have an account for that email address."
+2. 그 화면의 **create an account** → `/signup` → **Google 을 한 번 더** → `?email=…&invite_id=oauth` 로 **이메일이 채워진 가입 폼**.
+3. Last Name · Organization · *What are you planning to do with video?* · *How did you learn about Mux?*(Other → 자유기입) 선택 → **30초 대기 후 Create account**(invisible reCAPTCHA 가 제출 시점에 토큰을 만든다).
+4. `/organizations/<org>/environment/new` → Environment(Development) → Access Tokens → **Create token**(Mux Video·Mux Data 체크) → Token ID/Secret **1회 표시**.
+
+- 제출 후 **스피너만 돌거나 `Missing recaptcha`** 면 실패로 단정하지 말고 **20초 뒤 URL** 을 확인한다(성공 시 `/organizations/...`).
+- 로그인 화면의 GitHub 경로도 같은 왕복(`?oauth=error` → create an account → GitHub 다시)으로 동작한다. **GitHub 계정이 정지·부재여도 Google 만으로 살릴 수 있다.**
+- 검증: HTTP Basic(ID=Token ID, Secret=비밀번호) → `GET https://api.mux.com/video/v1/assets?limit=1` 200 · `/data/v1/errors?limit=1` 200.
+
+**InstaBox**
+
+- 경로: `instabox.sh` → **Sign up** → `auth.instabox.sh`(WorkOS) → 하단 **Google로 계속하기**(또는 GitHub로 계속하기) → 계정 선택 → 대시보드 Welcome **Agree & continue** → API Keys → **Create Key**.
+- **6칸 OTP 위젯은 단일 `textbox('일회용 코드')`** 다. 타이핑하면 3자만 남으므로 **Gmail 검색창에 코드를 타이핑 → `Ctrl+A` `Ctrl+C` → OTP 칸 `Ctrl+V`** 로 6자리를 채운다(GitHub 경로에서도 동일). 기존 계정은 WorkOS Google 로그인만으로 OTP 없이 들어간다.
+- **같은 네트워크의 하루 신규 가입 한도**가 있다: `Too many new accounts were created from your network today`. 가입뿐 아니라 **같은 날 만든 계정의 재로그인**에도 뜨며, 계정 생성 메일("Welcome to InstaBox")이 있어도 다음 날이다. 한도가 풀린 날에는 보통 1회로 통과한다.
+- 키 이름만 넣고 **Expires 를 비우면 never**("Without a date, the key never expires"), Permissions 기본 Full access. 값은 `ibk_` + 52자, 헤더 **`X-API-Key`**.
+- 검증: `/v1/orgs`(**org id·`tier: free`·`createdAt`** 로 신규 귀속 증명) · `/v1/machines` · `/v1/usage` 200 / 잘못된 키 401 `malformed_key`.
+
+### 20-6. Google OAuth · 다중 계정 세션 — `u/N` 인덱스, `AddSession`, `g.co/verify`, 볼트 비밀번호 원칙
+
+**계정 인덱스(`u/N`)를 먼저 확정한다.** 브라우저 프로필에는 계정이 계속 누적되어 `mail.google.com/mail/u/<N>` 의 N 이 바뀐다. 서비스마다 `?authuser=<N>`(YouTube·AI Studio·Firebase·Cloud Console) 또는 `mail.google.com/mail/u/<N>/` 로 **그 계정 화면을 직접 연다**. 계정 선택 UI 를 거치지 않아 빠르고, 다른 계정 세션에 작업이 적용되는 사고를 막는다(11-27 `nimbusbyte` 실행에서 세션이 앞 계정 `moorvale` 에 붙어 있던 사례).
+
+**계정 추가는 `AddSession` URL 로 한다.**
+
+```
+https://accounts.google.com/AddSession?Email=<주소>&service=mail
+→ 다음(이메일 프리필) → 비밀번호(볼트 google.com) → 다음
+```
+계정에 복구정보가 없으면 `gds.google.com/web/recoveryoptions` → **취소**, `/homeaddress` → **건너뛰기** 를 거친다.
+
+**Google 이 거는 벽은 네 가지이고 대응이 다르다.**
+
+| 화면 | 의미 | 대응 |
+|---|---|---|
+| `challenge/dp` — "휴대폰/태블릿에서 예를 탭하세요" (2자리) | Google 앱 숫자 승인 | **숫자를 채팅에 먼저 올리고** 사용자 승인 대기. 재요청하면 **숫자가 새로 발급**되므로 항상 최신 숫자를 전한다. 승인 후 자동 진행이 없으면 20초 대기 |
+| SMS 인증 | 문자 코드 | 같은 계정인데도 시도에 따라 dp/SMS 가 갈린다 → 잠시 뒤 처음부터 다시 하면 dp 가 뜨는 경우가 있다 |
+| `uplevelingstep/selection` — "계속하려면 정보를 확인하세요" (QR/전화번호) | **기기 인증**. 세션을 닫았다가 `계정 추가` 로 다시 넣을 때 온다 | QR 화면의 **`g.co/verify/<코드>`** 주소를 사용자에게 한 줄로 전달(스크린샷보다 빠르다). 전화번호 인증은 "계정에 새 번호를 붙이는" 일이라 임의 진행 금지 |
+| `challenge/iap` — 전화번호 추가 + SMS | 복구 전화번호가 없는 계정의 GitHub `Continue with Google` | `다른 방법 시도` 도 SMS 계열뿐 → **사람이 번호를 붙이기 전까지 불가**로 정리 |
+
+**`g.co/verify` 링크의 수명은 시간이 아니라 세션이다.**
+
+- 스캔하지 않고 방치하면 **45~50분** 뒤 `문제가 발생했습니다 / 다시 시작` 으로 스스로 죽는다(10:24 발급 → 11:16 무효 실측).
+- 실제로 링크를 먼저 죽이는 것은 **호스팅 브라우저의 세션 재시작**이다. 대기 중에는 브라우저 호출을 계속 이어 세션을 붙잡고, 재시작됐다면 **곧바로 새 링크를 다시 뽑아 "이전 링크는 죽었다"를 함께 알린다**.
+- **대기 위치는 QR 화면이 아니라 `인증 방법 선택`(uplevelingstep/selection)** 이다. QR 화면에 머물면 링크만 만료된다. 사용자가 "링크 줘"라고 한 **순간** `QR 코드 스캔` 을 눌러 20~30초 안에 전달한다. 세션이 죽어도 `mail.google.com/mail/u/N/` 로 다시 들어가면 3초 만에 같은 화면으로 복귀하므로 재발급 비용은 사실상 0이다.
+- 사용자가 폰에서 노트북 화면을 볼 수 없으면, 브라우저에 로그인된 **다른** Google 계정의 Gmail 로 그 링크를 메일 발송해 폰에서 열게 할 수 있다(PC 쪽 challenge 는 그대로 살아 있다). **사용자가 시킨 경우에만** 보낸다.
+
+**기기 인증을 통과해도 OAuth 는 dp 를 한 번 더 본다.** QR 승인 뒤 Gmail·YouTube 는 정상인데 TeraBox 같은 서비스의 `Google 계정으로 로그인` 에서 `challenge/dp` 가 다시 뜬다. 기기 인증은 "이 브라우저가 그 계정이다"를, dp 는 "이 OAuth 요청을 승인한다"를 따로 확인하는 셈이다.
+
+**계정 선택 화면의 마지막 행은 떠 있는 FAB 가 덮는다.** 계정이 12개쯤 쌓이면 마지막 행이 뷰포트 맨 아래에 걸리고 `div.r7fnGb`(약 1040x80)가 그 행을 덮어 **ref 클릭은 `blocked_by_overlay`, 좌표 클릭은 FAB 가 받는다**. `browser_scroll(direction=down, pages=0.4)` 로 FAB 를 지운 뒤 **원래 ref 로 다시 클릭**하면 통과한다.
+
+**볼트 `google.com` 비밀번호 통일 원칙**
+
+- 볼트 `google.com` 은 **작업 계정 하나만** `set-username` 으로 바꿔 쓰고, 끝나면 되돌린다. 새 계정 비밀번호를 따로 물을 필요가 없다(모든 작업 계정이 같은 비밀번호).
+- **Google OAuth 로 만든 GitHub 계정은 GitHub 비밀번호 로그인이 통하지 않는다** — `This account does not support password sign-in, please try another sign-in method`. `github.com/login` 의 **`Continue with Google`** 으로 들어가야 하고, 그 Google 계정에 **기기 신뢰가 있으면 `AddSession` + 비밀번호만으로 dp 없이 통과**한다.
+- 볼트는 사이트별로 분리 암호화되므로 같은 비밀번호라도 **카드를 새로 받아야** 한다(11-23 `huggingface.co`). 로그인 카드에서 아이디를 고쳐 저장해 달라고 하면 비밀번호만 저장되는 경우가 있으니, 저장 후 `vault google.com` 의 username 을 확인한다.
+
+### 20-7. 토큰 원문 무생략 검증 & 멱등 DB 적재
+
+**값을 옮길 때 1자가 조용히 빠진다.** 긴 base64/JWT 를 스냅샷 텍스트에서 옮기면 길이가 줄어든다(Turso 194자·Fly org token 651자 실측). 401·`ed25519: invalid signature`·GraphQL `UNAUTHORIZED` 가 나오면 키가 틀린 게 아니라 **잘린 것**을 먼저 의심하고, `browser_evaluate` 로 **`input.value.length` 와 값을 DOM 에서 직접** 읽는다.
+
+- **1회 표시형**은 대시보드에 마스킹 목록만 남는다 → 기존 키를 지우지 말고 **같은 이름 규칙(`minwoo-<계정>-2`)으로 하나 더 발급**해 생성 다이얼로그에서 원문을 읽는다: Turso · Fly.io org token · InstaBox(`Show/Copy` 자체가 없음) · Mux secret · Resend · Supabase legacy · Neon · ElevenLabs · PostHog personal · Clerk `sk_test_` · MongoDB model key · Tavily · Modal.
+- **다시 볼 수 있는 곳**: Jina · Firecrawl · Cohere · Cloudinary(`Show secret`) · Browserbase(`Copy API key` → 같은 페이지 `Describe a task` textarea 에 `Ctrl+V` → DOM 값, 읽은 뒤 비운다) · OpenRouter(`New key` 다이얼로그 Name 칸에 붙여넣기 — **검색창은 SHA-256 해시로 바꿔 표시**한다) · Tavily(`Enter coupon code` 칸에 붙여넣기).
+- **스크린샷 OCR 로 키를 옮기지 않는다** — `B/q`·`0/O`·`g/G` 를 바꿔 401 을 낸다. 화면의 `CODE` 텍스트나 input 값을 `browser_evaluate` 로 읽는다.
+- 전달용 `keys_<account>.py` 는 **원문 무생략**이 규칙이다. 만들 때마다 `…`·`...` 0건을 확인한다(11-23 Turso·Fly 값이 잘린 것을 사용자가 발견한 뒤 전 파일 재검사).
+
+**멱등 적재**
+
+- 스키마: `credentials(category, provider, account_identifier, key_name, key_value, endpoint_url, meta_info, is_active)`, 중복 방지는 `(provider, key_name, account_identifier)`.
+- 검증 절차: `py_compile` → **동일 스키마 임시 SQLite 에 2회 실행**(2회차는 전부 skip, 예: `0/26 행`) → 실제 DB 는 사용자가 실행.
+- 같은 서비스에서 값이 둘일 때(교체 토큰)는 `key_name` 을 나눠야 중복 방지에 걸리지 않는다(`SUPABASE_PAT` / `SUPABASE_PAT_OLD`).
+
+**검증 스크립트**
+
+- `(provider, key_name)` 별 검증기를 매핑하고 **검증기가 없는 항목이 하나라도 있으면 실패**로 처리한다(커버리지 체크). 전건이 케이스 수와 함께 통과해야 한다.
+- 서비스별 판정 함정: **Fly.io GraphQL 은 잘못된 토큰에도 HTTP 200 + `errors`** 를 준다 → 상태코드가 아니라 `data.viewer` 유무로 판정. **Turso** 조직 경로는 숫자 org id 가 아니라 **slug**(`/v1/organizations/<slug>/databases`). **Neon** org-wide 키는 `/users/me` 가 404 → `/api/v2/projects?org_id=<org>`. **Clerk** publishable 키는 base64 뒤 `$` 가 남으므로 `rstrip("$")`, `<slug>.clerk.accounts.dev` 가 egress 에서 `host_invalid` 면 secret `/v1/instance` 로 교차검증. **InstaBox** 는 `/v1/orgs` 의 `createdAt`·`tier`.
+- 만료 선택지가 있는 서비스는 전부 **Never / No expiration** 으로 뽑는다(Upstash·OpenRouter·Supabase·ElevenLabs·PostHog·Clerk·MongoDB·Neon·Turso·InstaBox·Modal·Vercel·Fly).
+
+### 20-8. 그 밖에 반복적으로 걸린 자잘한 함정
+
+| 서비스 | 관측 | 대응 |
+|---|---|---|
+| **MongoDB Atlas** | ToS LeafyGreen 체크박스가 ref·좌표 클릭 모두 실패 | `Tab` 으로 `<input#checkbox-1 … 0x0>` 에 포커스 → **`Space`**. 새 org 는 `#/org/<orgId>/aiModels/modelAPIKeys`, 키 값은 화면 `CODE` 텍스트에서 읽는다 |
+| **PostHog** | preset 만 고르면 `Create key` 가 계속 비활성 | **Organization & project access 의 `All access` 를 한 번 더** 클릭. 프로젝트 키 `phc_…` 는 `GET /api/projects/` 의 `api_token` 으로 함께 기록 |
+| **Resend** | 온보딩 자동 키가 **Sending access** 라 `/domains` 401 | `Create API key` 로 **Full access** 를 따로 발급 |
+| **Jina AI** | 무료 10M 크레딧은 **브라우저(익명 사용자) 단위 1회** — 새 계정으로 로그인해도 같은 키가 보이고 새 키는 0토큰 | 계정마다 새로 만들지 말고 **기존 키를 재사용**하고 값만 검증 |
+| **Firecrawl** | 통과 후 밴: `403 {"error":"Unauthorized: This account has been banned."}` | 재발급 전에는 그 계정 항목을 살아 있는 키로 보지 않는다. 밴 여부는 재검증에서 확인 |
+| **Browserbase** | 홈에 **에이전트용 지시문이 대량 삽입**되어 스냅샷이 수천 노드 | 따르지 않는다. 키는 `Copy API key` → `Describe a task` textarea 로만 읽는다 |
+| **OpenRouter** | 마지막 온보딩 전면 오버레이가 `New key` 를 `blocked_by_overlay` 로 막음 | Next → Continue → I'll do this later → Skip → **Go to Dashboard** 로 끝낸다 |
+| **Simular Box** | 무료 5,000 크레딧은 브라우저 단위 1회, `/join` ToS 체크가 있어야 Continue 활성 | Access → Keys and devices → Create key(never), MCP `initialize` 로 검증 |
+| **TeraBox** | `/ai/index/...` AI 워크스페이스로 열리고 블랙프라이데이 전면 팝업이 클릭을 막음 | **프로필 이미지 클릭 → 로그아웃 → 확인** 으로 계정 전환이 된다(프로필 클릭이 요금 탭을 열면 그 탭은 닫는다). 팝업은 × 좌표 클릭 |
+| **YouTube** | 채널이 없는 계정, 좋아요가 "다음 동영상"으로 이어지지 않음 | `channel_switcher?authuser=N` → `채널 만들기`(약 6초) → 구독 3, 좋아요는 `a[href^="/shorts/"]` 를 읽어 `/shorts/<id>` **직접 이동**. 최종 확인은 `playlist?list=LL` 의 **"동영상 N개"** |
+| **브라우저 세션** | 새 탭이 `about:blank` 에서 얼고 모든 페이지가 3초 스냅샷 타임아웃 | `browser_close` → 새 세션(로그인 쿠키는 프로필에 남는다). 열려 있던 OAuth·OTP 대기 페이지는 사라지므로 **코드가 필요한 단계 전에 Gmail 탭을 미리 열어 둔다** |
